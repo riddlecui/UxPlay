@@ -39,18 +39,14 @@ jobs:
           cmake -G Ninja -DCMAKE_BUILD_TYPE=Release ..
           ninja
 
-      - name: 收集 exe 与依赖 DLL
+      - name: 收集 exe 与全部依赖 DLL
         run: |
-          mkdir -p dist
-          cp build/uxplay.exe dist/
-          # 自动找出 uxplay.exe 依赖的所有 ucrt64 dll 并一起打包
-          ldd build/uxplay.exe | grep '/ucrt64/bin/' | awk '{print $3}' | sort -u | xargs -I {} cp "{}" dist/
-          # 拷贝 GStreamer 插件目录（音视频解码必需）
           mkdir -p dist/lib/gstreamer-1.0
+          cp build/uxplay.exe dist/
           cp -r /ucrt64/lib/gstreamer-1.0/* dist/lib/gstreamer-1.0/
-
-      - name: 上传构建产物
-        uses: actions/upload-artifact@v4
-        with:
-          name: uxplay-windows-ucrt64
-          path: dist/
+          # 同时扫描 uxplay.exe 和所有 GStreamer 插件的依赖 DLL，去重后全部复制进 dist/
+          ldd build/uxplay.exe dist/lib/gstreamer-1.0/*.dll 2>/dev/null \
+            | grep '/ucrt64/bin/' \
+            | awk '{print $3}' \
+            | sort -u \
+            | xargs -r -I {} cp "{}" dist/
