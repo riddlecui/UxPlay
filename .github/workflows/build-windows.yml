@@ -50,3 +50,9 @@ jobs:
             | awk '{print $3}' \
             | sort -u \
             | xargs -r -I {} cp "{}" dist/
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: uxplay-windows-ucrt64
+          path: dist/
